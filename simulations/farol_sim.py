@@ -328,7 +328,7 @@ def solve_multilateration(
     for _ in range(iterations):
         # Normal equations for J^T J delta = -J^T residual.
         a00 = a01 = a11 = b0 = b1 = 0.0
-        for (tx, ty), measured in zip(transmitters, measured_ranges_m):
+        for (tx, ty), measured in zip(transmitters, measured_ranges_m, strict=True):
             dx = x - tx
             dy = y - ty
             predicted = max(math.hypot(dx, dy), 1e-9)
@@ -475,7 +475,7 @@ def solve_pseudoranges_with_clock_bias(
         # bit-identical; only the indexing overhead is gone.
         a00 = a01 = a02 = a10 = a11 = a12 = a20 = a21 = a22 = 0.0
         g0 = g1 = g2 = 0.0
-        for (tx, ty), measured in zip(transmitters, pseudoranges_m):
+        for (tx, ty), measured in zip(transmitters, pseudoranges_m, strict=True):
             dx = x - tx
             dy = y - ty
             predicted_range = max(math.hypot(dx, dy), 1e-9)
@@ -617,7 +617,7 @@ def _robust_refine(
     """
     for _ in range(iterations):
         a00 = a01 = a11 = b0 = b1 = 0.0
-        for (tx, ty), measured in zip(transmitters, measured_ranges_m):
+        for (tx, ty), measured in zip(transmitters, measured_ranges_m, strict=True):
             dx = x - tx
             dy = y - ty
             predicted = max(math.hypot(dx, dy), 1e-9)
@@ -698,7 +698,7 @@ def simulate_nlos_sensitivity(
         for probability in probabilities:
             ranges = [
                 max(base + (bias if draw < probability else 0.0), 0.0)
-                for base, (draw, bias) in zip(base_ranges, nlos_draws)
+                for base, (draw, bias) in zip(base_ranges, nlos_draws, strict=True)
             ]
             for count in transmitter_counts:
                 subset_tx = nearest[:count]
@@ -1389,7 +1389,7 @@ def transmitter_coordinate_sensitivity(
                 assumed = [
                     (tx + sigma * ux, ty + sigma * uy)
                     for (tx, ty), (ux, uy) in zip(
-                        nearest[:count], unit_errors[:count]
+                        nearest[:count], unit_errors[:count], strict=True
                     )
                 ]
                 est_x, est_y = solve_multilateration(
@@ -5393,7 +5393,7 @@ def adc_quantization_sensitivity(
                         + reconstructions[i + 1]) / 2.0
                        for i in range(levels - 1)]
             shift = max((abs(u - t) for u, t
-                         in zip(updated, thresholds)),
+                         in zip(updated, thresholds, strict=True)),
                         default=0.0)
             thresholds = updated
             if shift < 1e-14:
@@ -20374,7 +20374,7 @@ def eloran_receiver_varistor_degradation_sensitivity(
     surge_rows = []
     damage_per_year = 0.0
     for current, count in zip(assumed_surge_currents_a,
-                              assumed_annual_surge_counts):
+                              assumed_annual_surge_counts, strict=True):
         voltage = clamp_voltage(current)
         energy = voltage * current * assumed_pulse_duration_s
         life = pulse_life(current)
@@ -20675,7 +20675,7 @@ def eloran_receiver_fuse_coordination_sensitivity(
     surge_rows = []
     melting_rate_per_year = 0.0
     for current, count in zip(assumed_surge_currents_a,
-                              assumed_annual_surge_counts):
+                              assumed_annual_surge_counts, strict=True):
         i2t = (assumed_waveform_i2t_factor * current ** 2
                * assumed_surge_duration_s)
         fraction = i2t / melting
@@ -24674,7 +24674,7 @@ def eloran_receiver_power_sequencing_sensitivity(
     valid_times_ms = []
     for voltage, delay, ramp in zip(
             assumed_rail_voltages_v, assumed_rail_delays_ms,
-            assumed_rail_ramp_times_ms):
+            assumed_rail_ramp_times_ms, strict=True):
         valid = delay + assumed_valid_fraction * ramp
         valid_times_ms.append(valid)
         rail_rows.append({
@@ -24722,7 +24722,7 @@ def eloran_receiver_power_sequencing_sensitivity(
     last_valid_ms = max(valid_times_ms)
     sequence_full_ms = max(
         delay + ramp for delay, ramp in zip(
-            assumed_rail_delays_ms, assumed_rail_ramp_times_ms))
+            assumed_rail_delays_ms, assumed_rail_ramp_times_ms, strict=True))
     ready_ms = (last_valid_ms + assumed_crystal_startup_ms
                 + assumed_pll_lock_ms)
     reset_rows = []
@@ -29584,7 +29584,7 @@ def circadian_night_sensitivity(
         total = 0.0
         night_errors = 0.0
         night_hours = 0.0
-        for a, b in zip(ordered, ordered[1:]):
+        for a, b in zip(ordered, ordered[1:], strict=False):
             clock = (start + (a + b) / 2.0) % 24.0
             is_night = (assumed_night_start_hour <= clock
                         < assumed_night_end_hour)
@@ -32547,11 +32547,11 @@ def price_indexation_mismatch_sensitivity(
         "basket_cost_growth_percent": round(
             100.0 * sum(w * g for w, g in zip(
                 assumed_cost_weights,
-                assumed_component_growths)), 6),
+                assumed_component_growths, strict=True)), 6),
         "basket_index_growth_percent": round(
             100.0 * sum(w * g for w, g in zip(
                 assumed_index_weights,
-                assumed_component_growths)), 6),
+                assumed_component_growths, strict=True)), 6),
         "fx_shock_margin_percent_of_price": {
             f"imported_share_{s:g}": {
                 f"depreciation_{d:g}": round(
@@ -37728,12 +37728,12 @@ def stratified_sampling_sensitivity(
     weights = (0.50, 0.30, 0.15, 0.05)
     rates = (0.01, 0.02, 0.05, 0.20)
     total_n = 100
-    overall = sum(w * p for w, p in zip(weights, rates))
+    overall = sum(w * p for w, p in zip(weights, rates, strict=True))
 
     def _var(alloc: tuple[float, ...],
              rs: tuple[float, ...] = rates) -> float:
         return sum(w * w * p * (1.0 - p) / a
-                   for w, p, a in zip(weights, rs, alloc))
+                   for w, p, a in zip(weights, rs, alloc, strict=True))
 
     def _phi(x: float) -> float:
         return 0.5 * (1.0 + erf(x / sqrt(2.0)))
@@ -37742,10 +37742,10 @@ def stratified_sampling_sensitivity(
     prop_alloc = tuple(total_n * w for w in weights)
     sigmas = tuple(sqrt(p * (1.0 - p)) for p in rates)
     neyman_denom = sum(w * s
-                       for w, s in zip(weights, sigmas))
+                       for w, s in zip(weights, sigmas, strict=True))
     neyman_alloc = tuple(
         total_n * w * s / neyman_denom
-        for w, s in zip(weights, sigmas))
+        for w, s in zip(weights, sigmas, strict=True))
     equal_alloc = (25.0, 25.0, 25.0, 25.0)
     designs = {
         "simple_random": None,
@@ -37773,7 +37773,7 @@ def stratified_sampling_sensitivity(
 
     doubled = tuple(2.0 * p for p in rates)
     doubled_overall = sum(
-        w * p for w, p in zip(weights, doubled))
+        w * p for w, p in zip(weights, doubled, strict=True))
     doubled_rows = {}
     for name, alloc in designs.items():
         if name == "equal_weighted":
@@ -37786,11 +37786,11 @@ def stratified_sampling_sensitivity(
                          / sqrt(var)), 6)
 
     def _heterogeneity(rs: tuple[float, ...]) -> dict:
-        mean = sum(w * p for w, p in zip(weights, rs))
+        mean = sum(w * p for w, p in zip(weights, rs, strict=True))
         srs = mean * (1.0 - mean) / total_n
         prop = _var(prop_alloc, rs)
         ney = (sum(w * sqrt(p * (1.0 - p))
-                   for w, p in zip(weights, rs)) ** 2
+                   for w, p in zip(weights, rs, strict=True)) ** 2
                / total_n)
         return {
             "overall_percent": round(100.0 * mean, 6),
@@ -37802,11 +37802,11 @@ def stratified_sampling_sensitivity(
 
     costs = (1.0, 1.0, 2.0, 4.0)
     prop_cost = sum(a * c
-                    for a, c in zip(prop_alloc, costs))
+                    for a, c in zip(prop_alloc, costs, strict=True))
     neyman_cost = sum(a * c
-                      for a, c in zip(neyman_alloc, costs))
+                      for a, c in zip(neyman_alloc, costs, strict=True))
     equal_cost = sum(a * c
-                     for a, c in zip(equal_alloc, costs))
+                     for a, c in zip(equal_alloc, costs, strict=True))
     neyman_at_prop_budget_var = (
         _var(neyman_alloc) * neyman_cost / prop_cost)
 
@@ -37842,17 +37842,17 @@ def stratified_sampling_sensitivity(
             "smallest_stratum_dropped_estimate_percent":
                 round(100.0 * sum(
                     w * p for w, p
-                    in zip(weights[:3], rates[:3]))
+                    in zip(weights[:3], rates[:3], strict=True))
                     / sum(weights[:3]), 6),
             "largest_stratum_dropped_estimate_percent":
                 round(100.0 * sum(
                     w * p for w, p
-                    in zip(weights[1:], rates[1:]))
+                    in zip(weights[1:], rates[1:], strict=True))
                     / sum(weights[1:]), 6),
             "stale_weights_40_30_20_10_estimate_percent":
                 round(100.0 * sum(
                     w * p for w, p in zip(
-                        (0.40, 0.30, 0.20, 0.10), rates)), 6),
+                        (0.40, 0.30, 0.20, 0.10), rates, strict=True)), 6),
             "equal_weights_estimate_percent": round(
                 100.0 * sum(rates) / len(rates), 6),
         },
@@ -37868,7 +37868,7 @@ def stratified_sampling_sensitivity(
         "zero_defects_overall_percent": {
             "proportional": round(100.0 * prod(
                 (1.0 - p) ** a
-                for p, a in zip(rates, prop_alloc)), 6),
+                for p, a in zip(rates, prop_alloc, strict=True)), 6),
             "simple_random_approximation": round(
                 100.0 * (1.0 - overall) ** total_n, 6),
         },
@@ -38703,21 +38703,21 @@ def pps_sampling_sensitivity(
 
     def _hh_se_pp(rates: tuple[float, float]) -> float:
         var_per_draw = 0.0
-        for (count, size, _), rate in zip(groups, rates):
+        for (count, size, _), rate in zip(groups, rates, strict=True):
             p_draw = size / total_units
             z = size * rate / p_draw
             var_per_draw += count * p_draw * (
                 z - sum(c * s * r for (c, s, _), r
-                        in zip(groups, rates))) ** 2
+                        in zip(groups, rates, strict=True))) ** 2
         return 100.0 * sqrt(var_per_draw / n_draws) / total_units
 
     def _epsem_se_pp(rates: tuple[float, float]) -> float:
         ys = [size * rate for (_, size, _), rate
-              in zip(groups, rates)]
+              in zip(groups, rates, strict=True)]
         mean_y = sum(c * y for (c, _, _), y
-                     in zip(groups, ys)) / 100.0
+                     in zip(groups, ys, strict=True)) / 100.0
         var_y = sum(c * (y - mean_y) ** 2
-                    for (c, _, _), y in zip(groups, ys)) / 100.0
+                    for (c, _, _), y in zip(groups, ys, strict=True)) / 100.0
         return 100.0 * 100.0 * sqrt(var_y / n_draws) / total_units
 
     rates = (0.20, 0.025)
@@ -38725,7 +38725,7 @@ def pps_sampling_sensitivity(
         label: round(count * (1.0 - (1.0 - size / total_units)
                               ** n_draws), 6)
         for label, (count, size, _) in
-        zip(("small", "large"), groups)}
+        zip(("small", "large"), groups, strict=True)}
     weights = [20.0] * 4 + [1.25] * 16
     kish = (len(weights) * sum(w * w for w in weights)
             / sum(weights) ** 2)
